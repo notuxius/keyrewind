@@ -2,6 +2,12 @@ name: Verify and release KeyRewind
 
 on:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing stable tag to verify and publish
+        type: string
+        required: true
   push:
     branches: [main]
     tags: ['v*.*.*']
@@ -9,12 +15,17 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+
 jobs:
   verify:
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
       - name: Build and run smoke tests
         shell: pwsh
         run: |
@@ -35,7 +46,7 @@ jobs:
             } finally { $reader.Dispose() }
           } finally { $zip.Dispose() }
       - uses: actions/upload-artifact@v6
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         with:
           name: KeyRewind
           path: |
@@ -45,13 +56,15 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
       - uses: actions/download-artifact@v7
         with:
           name: KeyRewind
@@ -60,6 +73,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/.*ReleaseVersion = "\([^"]*\)";.*/\1/p' src/Program.cs)
-          test "$GITHUB_REF_NAME" = "v$version"
+          test "$RELEASE_TAG" = "v$version"
+          tagged_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)
+          test "$tagged_commit" = "$(git rev-parse HEAD)"
           cp LICENSE LICENSE.txt
-          gh release create "$GITHUB_REF_NAME" ./dist/KeyRewind.exe ./dist/KeyRewind.zip ./LICENSE.txt --verify-tag --title "KeyRewind $GITHUB_REF_NAME" --generate-notes
+          gh release create "$RELEASE_TAG" ./dist/KeyRewind.exe ./dist/KeyRewind.zip ./LICENSE.txt --verify-tag --title "KeyRewind $RELEASE_TAG" --generate-notes

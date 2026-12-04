@@ -1,0 +1,65 @@
+name: Verify and release KeyRewind
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run smoke tests
+        shell: pwsh
+        run: |
+          powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File build.ps1 -Test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify portable archive
+        shell: pwsh
+        run: |
+          $zip = [IO.Compression.ZipFile]::OpenRead((Join-Path (Get-Location) 'dist/KeyRewind.zip'))
+          try {
+            $entry = $zip.GetEntry('LICENSE')
+            if (!$entry) { throw 'The portable archive is missing LICENSE.' }
+            $reader = [IO.StreamReader]::new($entry.Open())
+            try {
+              if ($reader.ReadToEnd() -cne (Get-Content -Raw -LiteralPath LICENSE)) {
+                throw 'The portable archive license differs from the repository license.'
+              }
+            } finally { $reader.Dispose() }
+          } finally { $zip.Dispose() }
+      - uses: actions/upload-artifact@v6
+        if: github.ref_type == 'tag'
+        with:
+          name: KeyRewind
+          path: |
+            dist/KeyRewind.exe
+            dist/KeyRewind.zip
+            LICENSE
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v7
+        with:
+          name: KeyRewind
+      - name: Publish the verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/.*ReleaseVersion = "\([^"]*\)";.*/\1/p' src/Program.cs)
+          test "$GITHUB_REF_NAME" = "v$version"
+          cp LICENSE LICENSE.txt
+          gh release create "$GITHUB_REF_NAME" ./dist/KeyRewind.exe ./dist/KeyRewind.zip ./LICENSE.txt --verify-tag --title "KeyRewind $GITHUB_REF_NAME" --generate-notes

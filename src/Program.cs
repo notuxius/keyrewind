@@ -22,7 +22,7 @@ using System.Xml;
 internal static class Program
 {
     internal const string Name = "KeyRewind";
-    internal const string ReleaseVersion = "0.5.0";
+    internal const string ReleaseVersion = "0.5.1";
     // Earlier builds must also release their input hooks before another instance starts.
     private const string InstanceName = @"Local\LayoutAndSnippets";
     private const string AdministratorArgument = "--admin";

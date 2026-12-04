@@ -4,7 +4,7 @@ KeyRewind is a Windows tray utility for correcting text typed in the wrong keybo
 
 ## Use it
 
-1. Download KeyRewind from [GitHub Releases](https://github.com/notuxius/keyrewind/releases). If you download `KeyRewind.zip`, extract both files. If Mahou is running, exit it from its tray icon. Open `KeyRewind.exe`. KeyRewind opens Settings on first launch.
+1. Download KeyRewind from [GitHub Releases](https://github.com/notuxius/keyrewind/releases). If you download `KeyRewind.zip`, extract the archive. If Mahou is running, exit it from its tray icon. Open `KeyRewind.exe`. KeyRewind opens Settings on first launch.
 2. Select editable text and press **Shift + Alt + Z**. KeyRewind converts the physical keystrokes between your two keyboard layouts and switches to the resulting layout. For example, `ghbdsn` becomes `привіт` with English and Ukrainian.
 3. In **Settings**, record either shortcut, or use **Double Space** for snippets. The **Snippets** page has ten examples on a fresh install, including `krthanks`. Edit them or add your own abbreviations and single-line replacements. **Save changes** applies your changes and closes Settings. To reopen Settings while KeyRewind is running, left-click the tray icon or launch `KeyRewind.exe` again.
 4. Type an abbreviation by itself and tap **Space** twice within about two-thirds of a second. KeyRewind replaces the abbreviation and consumes both spaces. With a custom snippet shortcut, press the shortcut immediately after typing the abbreviation.
@@ -28,6 +28,10 @@ To request administrator permissions from a standard desktop, extract `KeyRewind
 The tray tooltip shows **Administrator** for an elevated session.
 
 **Close to tray** is enabled by default. The first time you close Settings to the tray, a notification tells you KeyRewind is still running in the background. Turn off **Close to tray** and select **Save changes** to exit KeyRewind when Settings closes.
+
+## Privacy
+
+While shortcuts are enabled, KeyRewind uses Windows input hooks to detect shortcuts and snippet abbreviations. Text conversion can use the clipboard. Custom snippets and preferences are stored in the local settings file. Update checks contact GitHub. Choose **Gaming Mode** to release the input hooks or **Exit** to close KeyRewind.
 
 ## Update KeyRewind
 

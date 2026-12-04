@@ -17,7 +17,8 @@ $references = @('System.Windows.Forms.dll', 'System.Drawing.dll', 'System.Runtim
 
 $exe = Join-Path $output 'KeyRewind.exe'
 $icon = Join-Path $PSScriptRoot 'assets\KeyRewind.ico'
-$resources = @("/win32icon:$icon", "/resource:$icon,KeyRewind.ico") + @(
+$license = Join-Path $PSScriptRoot 'LICENSE'
+$resources = @("/win32icon:$icon", "/resource:$icon,KeyRewind.ico", "/resource:$license,LICENSE") + @(
     Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'locales') -Filter '*.json' |
         ForEach-Object { "/resource:$($_.FullName),locales.$($_.Name)" }
 )
@@ -27,7 +28,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 $adminShortcut = Join-Path $output 'KeyRewind (Administrator).lnk'
 # The shortcut resolves KeyRewind.exe relative to its own location.
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets\KeyRewind (Administrator).lnk') -Destination $adminShortcut -Force
-Compress-Archive -LiteralPath $exe,$adminShortcut -DestinationPath (Join-Path $output 'KeyRewind.zip') -Force
+Compress-Archive -LiteralPath $exe,$adminShortcut,$license -DestinationPath (Join-Path $output 'KeyRewind.zip') -Force
 
 if ($Test) {
     $testExe = Join-Path $output 'SmokeTests.exe'

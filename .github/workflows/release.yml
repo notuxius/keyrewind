@@ -1,6 +1,8 @@
 name: Verify and release KeyRewind
 
 on:
+  release:
+    types: [published]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -56,7 +58,7 @@ jobs:
             } finally { $reader.Dispose() }
           } finally { $zip.Dispose() }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push' && github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         with:
           name: KeyRewind
           path: |
@@ -66,7 +68,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' && github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     needs: verify
     runs-on: ubuntu-latest
     permissions:

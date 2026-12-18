@@ -26,6 +26,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
+      - name: Enable English and Ukrainian keyboard layouts for smoke tests
+        shell: powershell
+        run: |
+          $languages = New-WinUserLanguageList -Language en-US
+          $languages.Add('uk-UA')
+          Set-WinUserLanguageList -LanguageList $languages -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          $layouts = [System.Windows.Forms.InputLanguage]::InstalledInputLanguages.Culture.Name
+          Write-Host "Loaded keyboard layouts: $layouts"
+          if ('en-US' -notin $layouts -or 'uk-UA' -notin $layouts) { throw 'Both keyboard layouts are required.' }
       - name: Build and run smoke tests
         shell: pwsh
         run: |

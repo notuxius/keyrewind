@@ -13,7 +13,7 @@ internal sealed class SettingsDropdown : SettingsButton
     internal bool Expanded { get { return options.Visible; } }
     internal bool OpensAbove { get; private set; }
 
-    internal SettingsDropdown(string name)
+    internal SettingsDropdown(string name, string glyph) : base(glyph)
     {
         AccessibleName = name;
         AccessibleRole = AccessibleRole.ButtonDropDown;

@@ -10,6 +10,7 @@ using System.Windows.Forms;
 internal sealed class ModernSettingsForm : Form
 {
     private const string InvalidShortcutMessage = "Use a modifier key with your shortcut, or choose a function key.";
+    private const string KeyboardGlyph = "\uE765", SaveGlyph = "\uE74E", DeleteGlyph = "\uE74D";
     private readonly Action<Settings> apply;
     private readonly Settings original;
     private Settings lastSaved;
@@ -21,7 +22,7 @@ internal sealed class ModernSettingsForm : Form
     private readonly Panel[] pages = new Panel[4];
     private readonly SettingsButton[] themes = new SettingsButton[3];
     private readonly SettingsDropdown layoutA, layoutB;
-    private readonly SettingsDropdown language = new SettingsDropdown(UiText.Get("Language"));
+    private readonly SettingsDropdown language = new SettingsDropdown(UiText.Get("Language"), "\uE774");
     private readonly SettingsCheckBox autoswitchPopups = new SettingsCheckBox(UiText.Get("Show autoswitch popups"));
     private readonly DataGridView snippets = new DataGridView();
     private readonly ContextMenuStrip textMenu = new ContextMenuStrip { ShowImageMargin = false };
@@ -66,8 +67,6 @@ internal sealed class ModernSettingsForm : Form
 
         var shell = Table(2);
         shell.Dock = DockStyle.Fill;
-        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 204));
-        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         Controls.Add(shell);
 
         var rail = new SettingsPanel { IsRail = true, Dock = DockStyle.Fill, Padding = new Padding(16), Margin = Padding.Empty };
@@ -75,10 +74,12 @@ internal sealed class ModernSettingsForm : Form
         var menu = Table(1);
         menu.Dock = DockStyle.Top;
         rail.Controls.Add(menu);
-        AddRow(menu, Nav(UiText.Get("Shortcuts"), "\uE765", 0), 43, 4);
+        AddRow(menu, Nav(UiText.Get("Shortcuts"), KeyboardGlyph, 0), 43, 4);
         AddRow(menu, Nav(UiText.Get("Snippets"), "\uE8C8", 1), 43, 4);
         AddRow(menu, Nav(UiText.Get("Appearance"), "\uE706", 2), 43, 4);
         AddRow(menu, Nav(UiText.Get("General"), "\uE713", 3), 43, 4);
+        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, tabs.Max(tab => ButtonWidth(tab.Text, 172)) + rail.Padding.Horizontal));
+        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
         var workspace = Table(1);
         workspace.Dock = DockStyle.Fill;
@@ -93,8 +94,8 @@ internal sealed class ModernSettingsForm : Form
         var appearancePage = Page(viewport, 2, UiText.Get("Appearance"), UiText.Get("Preview a theme before saving it."));
         var generalPage = Page(viewport, 3, UiText.Get("General"), UiText.Get("Reopen Settings from the tray icon."));
 
-        layoutA = new SettingsDropdown(UiText.Get("First keyboard layout"));
-        layoutB = new SettingsDropdown(UiText.Get("Second keyboard layout"));
+        layoutA = new SettingsDropdown(UiText.Get("First keyboard layout"), KeyboardGlyph);
+        layoutB = new SettingsDropdown(UiText.Get("Second keyboard layout"), KeyboardGlyph);
         autoswitchPopups.Checked = settings.ShowAutoswitchPopups;
         AddRow(shortcuts, BuildLayoutCard(), 179, 14);
         TableLayoutPanel shortcutRows;
@@ -124,7 +125,7 @@ internal sealed class ModernSettingsForm : Form
         footer.Padding = new Padding(34, 10, 34, 14);
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         footer.Controls.Add(status, 0, 0);
-        var save = Button(UiText.Get("Save changes"), null, delegate { if (SaveChanges()) Close(); });
+        var save = Button(UiText.Get("Save changes"), SaveGlyph, delegate { if (SaveChanges()) Close(); });
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, ButtonWidth(save.Text, 143)));
         save.Appearance = SettingsButtonStyle.Primary;
         footer.Controls.Add(save, 1, 0);
@@ -290,10 +291,10 @@ internal sealed class ModernSettingsForm : Form
     {
         var row = Table(3);
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 172));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 172 + SettingsButton.HorizontalPadding));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 52));
         row.Controls.Add(TextLabel(title, false), 0, 0);
-        shortcut = Button("", null, null);
+        shortcut = Button("", KeyboardGlyph, null);
         shortcut.AccessibleName = recordingName;
         row.Controls.Add(shortcut, 1, 0);
         row.Controls.Add(reset, 2, 0);
@@ -396,15 +397,15 @@ internal sealed class ModernSettingsForm : Form
         var actions = Table(3);
         actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         actions.Controls.Add(Heading(UiText.Get("Saved snippets")), 0, 0);
-        var remove = Button(UiText.Get("Remove"), null, delegate
+        var remove = Button(UiText.Get("Remove"), DeleteGlyph, delegate
         {
             if (snippets.CurrentRow != null) snippets.Rows.Remove(snippets.CurrentRow);
         });
         remove.AccessibleName = UiText.Get("Remove selected snippet");
-        remove.Margin = RightToLeft == RightToLeft.Yes ? new Padding(7, 0, 0, 0) : new Padding(0, 0, 7, 0);
+        remove.Margin = new Padding(0, 0, 7, 0);
         actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, ButtonWidth(remove.Text, 88) + 7));
         actions.Controls.Add(remove, 1, 0);
-        var add = Button(UiText.Get("Add snippet"), null, delegate
+        var add = Button(UiText.Get("Add snippet"), "\uE710", delegate
         {
             snippets.CurrentCell = snippets.Rows[snippets.Rows.Add()].Cells[0];
             snippets.Focus();
@@ -601,15 +602,15 @@ internal sealed class ModernSettingsForm : Form
             MinimizeBox = false, BackColor = theme.Background, Padding = new Padding(16), RightToLeft = RightToLeft
         })
         {
-            var contents = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+            var contents = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
             contents.Controls.Add(new Label
             {
                 Text = UiText.Get("Settings has unsaved changes."), AutoSize = true, Margin = new Padding(3, 4, 3, 14)
             });
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-            var save = new Button { Text = UiText.Get("Save"), AutoSize = true, DialogResult = DialogResult.Yes };
-            var discard = new Button { Text = UiText.Get("Discard"), AutoSize = true, DialogResult = DialogResult.No };
-            var cancel = new Button { Text = UiText.Get("Cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
+            var save = DialogButton(UiText.Get("Save"), SaveGlyph, DialogResult.Yes);
+            var discard = DialogButton(UiText.Get("Discard"), DeleteGlyph, DialogResult.No);
+            var cancel = DialogButton(UiText.Get("Cancel"), "\uE711", DialogResult.Cancel);
             buttons.Controls.AddRange(new Control[] { save, discard, cancel });
             contents.Controls.Add(buttons);
             prompt.Controls.Add(contents);
@@ -731,14 +732,19 @@ internal sealed class ModernSettingsForm : Form
 
     private static SettingsButton Button(string text, string glyph, EventHandler click)
     {
-        var button = new SettingsButton { Text = text, Glyph = glyph, Dock = DockStyle.Fill, Margin = Padding.Empty };
+        var button = new SettingsButton(glyph) { Text = text, Dock = DockStyle.Fill, Margin = Padding.Empty };
         if (click != null) button.Click += click;
         return button;
     }
 
+    private SettingsButton DialogButton(string text, string glyph, DialogResult result)
+    {
+        return new SettingsButton(glyph) { Text = text, DialogResult = result, Size = new Size(ButtonWidth(text, 90), 36) };
+    }
+
     private int ButtonWidth(string text, int minimum)
     {
-        return Math.Max(minimum, TextRenderer.MeasureText(text, bodyFont).Width + 20);
+        return Math.Max(minimum, TextRenderer.MeasureText(text, bodyFont).Width + SettingsButton.HorizontalPadding);
     }
 
     protected override void OnDeactivate(EventArgs e)

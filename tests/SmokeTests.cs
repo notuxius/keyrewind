@@ -182,7 +182,10 @@ internal static class SmokeTests
                 Check(form.RightToLeft == UiText.Direction, "Settings should use the selected language's reading direction");
                 var picker = Descendants(form).OfType<SettingsDropdown>().Single(item => item.AccessibleName == UiText.Get("Language"));
                 Check(picker.Text == UiText.Languages.Single(item => item.Key == code).Value, "The picker should show the saved language's native name");
-                Check(Descendants(form).OfType<SettingsButton>().Any(button => button.Text == UiText.Get("Save changes")),
+                var buttons = Descendants(form).OfType<Button>().ToArray();
+                Check(buttons.All(button => button is SettingsButton && !string.IsNullOrWhiteSpace(((SettingsButton)button).Glyph)),
+                    "Every settings button should have a themed icon");
+                Check(buttons.Any(button => button.Text == UiText.Get("Save changes")),
                     "The Settings window should use the active catalog");
             }
             if (code == "en") continue;

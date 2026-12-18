@@ -319,9 +319,11 @@ internal sealed class SettingsPanel : Panel
 
 internal class SettingsButton : Button
 {
+    private const int Inset = 12, IconWidth = 21, LabelInset = Inset + IconWidth + 7;
+    internal const int HorizontalPadding = LabelInset + Inset;
     internal SettingsTheme Theme;
     internal SettingsButtonStyle Appearance { get; set; }
-    internal string Glyph { get; set; }
+    internal readonly string Glyph;
     private bool hovered, pressed, selected;
 
     internal bool Selected
@@ -330,8 +332,9 @@ internal class SettingsButton : Button
         set { selected = value; Invalidate(); }
     }
 
-    public SettingsButton()
+    internal SettingsButton(string glyph)
     {
+        Glyph = glyph;
         FlatStyle = FlatStyle.Flat;
         FlatAppearance.BorderSize = 0;
         Cursor = Cursors.Hand;
@@ -393,43 +396,34 @@ internal class SettingsButton : Button
         }
 
         bool rtl = RightToLeft == RightToLeft.Yes;
-        var align = rtl ? TextFormatFlags.RightToLeft | TextFormatFlags.Right : TextFormatFlags.Left;
-        var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
-            TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+        int inset = ScaleDip(Inset);
+        int trailingInset = inset;
         if (dropdown != null)
         {
-            int inset = ScaleDip(12);
             int arrowInset = inset + ScaleDip(5);
+            trailingInset += arrowInset;
             int arrowX = rtl ? arrowInset : Width - arrowInset;
             int centerY = Height / 2;
             int arrowRise = ScaleDip(2) * (expanded ? -1 : 1);
             using (var pen = new Pen(expanded ? Theme.Accent : foreground, ScaleDip(1)))
                 e.Graphics.DrawLines(pen, new[] { new Point(arrowX - ScaleDip(4), centerY - arrowRise),
                     new Point(arrowX, centerY + arrowRise), new Point(arrowX + ScaleDip(4), centerY - arrowRise) });
-            int textWidth = Math.Max(0, Width - arrowInset - inset * 2);
-            TextRenderer.DrawText(e.Graphics, Text, Font, new Rectangle(rtl ? Width - inset - textWidth : inset, 0, textWidth, Height),
-                foreground, flags | align);
         }
-        else if (Glyph != null)
+
+        int iconWidth = ScaleDip(IconWidth);
+        var iconBounds = Text.Length == 0 ? ClientRectangle :
+            new Rectangle(rtl ? Width - inset - iconWidth : inset, 0, iconWidth, Height);
+        using (var font = new Font("Segoe MDL2 Assets", 11))
+            TextRenderer.DrawText(e.Graphics, Glyph, font, iconBounds, foreground,
+                TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+        if (Text.Length != 0)
         {
-            bool hasText = Text.Length != 0;
-            int inset = ScaleDip(12);
-            int iconWidth = ScaleDip(21);
-            var iconBounds = hasText ? new Rectangle(rtl ? Width - inset - iconWidth : inset, 0, iconWidth, Height) : ClientRectangle;
-            using (var font = new Font("Segoe MDL2 Assets", 11))
-                TextRenderer.DrawText(e.Graphics, Glyph, font, iconBounds, foreground,
-                    TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
-            if (hasText)
-            {
-                var textBounds = new Rectangle(rtl ? inset : inset + iconWidth + ScaleDip(7), 0,
-                    Math.Max(0, Width - inset * 2 - iconWidth - ScaleDip(7)), Height);
-                TextRenderer.DrawText(e.Graphics, Text, Font, textBounds, foreground, flags | align);
-            }
-        }
-        else
-        {
-            TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, foreground, flags | TextFormatFlags.HorizontalCenter |
-                (rtl ? TextFormatFlags.RightToLeft : 0));
+            int labelInset = ScaleDip(LabelInset);
+            var textBounds = new Rectangle(rtl ? trailingInset : labelInset, 0,
+                Math.Max(0, Width - labelInset - trailingInset), Height);
+            var align = rtl ? TextFormatFlags.RightToLeft | TextFormatFlags.Right : TextFormatFlags.Left;
+            TextRenderer.DrawText(e.Graphics, Text, Font, textBounds, foreground, align | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
         if (Focused && ShowFocusCues && !expanded)
         {
